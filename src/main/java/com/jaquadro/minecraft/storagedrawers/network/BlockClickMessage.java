@@ -70,6 +70,7 @@ public class BlockClickMessage implements IMessage {
         public IMessage onMessage(BlockClickMessage message, MessageContext ctx) {
             if (ctx.side == Side.SERVER) {
                 World world = ctx.getServerHandler().playerEntity.getEntityWorld();
+                if (!world.blockExists(message.x, message.y, message.z)) return null;
                 TileEntity tile = world.getTileEntity(message.x, message.y, message.z);
                 if (tile instanceof IExtendedBlockClickHandler handler) {
                     handler.onBlockClicked(
