@@ -400,7 +400,8 @@ public abstract class TileEntityDrawers extends BaseTileEntity
         reachDistance *= reachDistance;
         if (getDirection() != face || !(hitX >= 0 && hitX <= 1 && hitY >= 0 && hitY <= 1 && hitZ >= 0 && hitZ <= 1)
                 || player.getDistanceSq(xCoord + 0.5, yCoord - 1.0, zCoord + 0.5) > reachDistance
-                || !SecurityManager.hasAccess(player.getGameProfile(), this)) {
+                || !SecurityManager.hasAccess(player.getGameProfile(), this)
+                || !worldObj.canMineBlock(player, xCoord, yCoord, zCoord)) {
             return;
         }
 
