@@ -137,6 +137,10 @@ public class TileEntityDrawersComp extends TileEntityDrawers {
         if (convRate[2] > 0) tag.setByte("Conv2", (byte) convRate[2]);
     }
 
+    public int getPooledCount() {
+        return pooledCount;
+    }
+
     @Override
     public void clientUpdateCount(int slot, int count) {
         if (count != pooledCount) {

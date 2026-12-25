@@ -22,6 +22,7 @@ import com.jaquadro.minecraft.storagedrawers.core.handlers.GuiHandler;
 import com.jaquadro.minecraft.storagedrawers.integration.IntegrationRegistry;
 import com.jaquadro.minecraft.storagedrawers.network.BlockClickMessage;
 import com.jaquadro.minecraft.storagedrawers.network.CountUpdateBatchMessage;
+import com.jaquadro.minecraft.storagedrawers.network.CountUpdateBatcher;
 import com.jaquadro.minecraft.storagedrawers.network.CountUpdateMessage;
 import com.jaquadro.minecraft.storagedrawers.security.SecurityRegistry;
 
@@ -32,6 +33,7 @@ import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
@@ -114,7 +116,9 @@ public class StorageDrawers {
 
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
         FMLCommonHandler.instance().bus().register(instance);
+        FMLCommonHandler.instance().bus().register(CountUpdateBatcher.INSTANCE);
         MinecraftForge.EVENT_BUS.register(new ForgeEventHandler());
+        MinecraftForge.EVENT_BUS.register(CountUpdateBatcher.INSTANCE);
 
         IntegrationRegistry.instance().init();
     }
@@ -126,6 +130,11 @@ public class StorageDrawers {
         IntegrationRegistry.instance().postInit();
 
         StorageDrawersApi.instance().packFactory().registerResolver(ModBlocks.resolver);
+    }
+
+    @Mod.EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        CountUpdateBatcher.clearAll();
     }
 
     @SubscribeEvent
