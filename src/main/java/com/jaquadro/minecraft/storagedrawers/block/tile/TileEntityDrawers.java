@@ -49,14 +49,12 @@ import com.jaquadro.minecraft.storagedrawers.config.ConfigManager;
 import com.jaquadro.minecraft.storagedrawers.core.ModItems;
 import com.jaquadro.minecraft.storagedrawers.inventory.ISideManager;
 import com.jaquadro.minecraft.storagedrawers.inventory.StorageInventory;
-import com.jaquadro.minecraft.storagedrawers.network.CountUpdateMessage;
+import com.jaquadro.minecraft.storagedrawers.network.CountUpdateBatcher;
 import com.jaquadro.minecraft.storagedrawers.security.SecurityManager;
 import com.jaquadro.minecraft.storagedrawers.storage.IUpgradeProvider;
 
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.eventhandler.Event;
-import cpw.mods.fml.common.network.NetworkRegistry;
-import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import it.unimi.dsi.fastutil.ints.IntIterators;
 
 public abstract class TileEntityDrawers extends BaseTileEntity
@@ -919,6 +917,12 @@ public abstract class TileEntityDrawers extends BaseTileEntity
     }
 
     @Override
+    public void invalidate() {
+        CountUpdateBatcher.clearTile(worldObj, xCoord, yCoord, zCoord, getDrawerCount());
+        super.invalidate();
+    }
+
+    @Override
     public void markDirty() {
         inventory.markDirty();
         if (isRedstone() && worldObj != null) {
@@ -969,18 +973,6 @@ public abstract class TileEntityDrawers extends BaseTileEntity
                     break;
             }
         }
-    }
-
-    private void syncClientCount(int slot) {
-        IMessage message = new CountUpdateMessage(xCoord, yCoord, zCoord, slot, drawers[slot].getStoredItemCount());
-        NetworkRegistry.TargetPoint targetPoint = new NetworkRegistry.TargetPoint(
-                worldObj.provider.dimensionId,
-                xCoord,
-                yCoord,
-                zCoord,
-                500);
-
-        StorageDrawers.network.sendToAllAround(message, targetPoint);
     }
 
     // TODO: Eventually eliminate these expensive network updates

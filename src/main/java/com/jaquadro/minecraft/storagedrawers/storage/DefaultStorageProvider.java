@@ -2,13 +2,9 @@ package com.jaquadro.minecraft.storagedrawers.storage;
 
 import net.minecraft.tileentity.TileEntity;
 
-import com.jaquadro.minecraft.storagedrawers.StorageDrawers;
 import com.jaquadro.minecraft.storagedrawers.api.storage.IDrawerGroup;
 import com.jaquadro.minecraft.storagedrawers.api.storage.attribute.LockAttribute;
-import com.jaquadro.minecraft.storagedrawers.network.CountUpdateMessage;
-
-import cpw.mods.fml.common.network.NetworkRegistry;
-import cpw.mods.fml.common.network.simpleimpl.IMessage;
+import com.jaquadro.minecraft.storagedrawers.network.CountUpdateBatcher;
 
 public class DefaultStorageProvider implements IStorageProvider {
 
@@ -90,19 +86,10 @@ public class DefaultStorageProvider implements IStorageProvider {
 
     @Override
     public void markAmountDirty(int slot) {
-        if (tile.getWorldObj().isRemote) return;
+        if (tile.getWorldObj() == null || tile.getWorldObj().isRemote || tile.isInvalid()) return;
 
         int count = group.getDrawer(slot).getStoredItemCount();
-
-        IMessage message = new CountUpdateMessage(tile.xCoord, tile.yCoord, tile.zCoord, slot, count);
-        NetworkRegistry.TargetPoint targetPoint = new NetworkRegistry.TargetPoint(
-                tile.getWorldObj().provider.dimensionId,
-                tile.xCoord,
-                tile.yCoord,
-                tile.zCoord,
-                500);
-
-        StorageDrawers.network.sendToAllAround(message, targetPoint);
+        CountUpdateBatcher.enqueue(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, slot, count);
 
         tile.getWorldObj().markTileEntityChunkModified(tile.xCoord, tile.yCoord, tile.zCoord, tile);
         if (isRedstone(slot)) {
@@ -114,8 +101,11 @@ public class DefaultStorageProvider implements IStorageProvider {
 
     @Override
     public void markDirty(int slot) {
-        if (tile.getWorldObj().isRemote) return;
+        if (tile.getWorldObj() == null || tile.getWorldObj().isRemote) return;
 
+        if (!tile.isInvalid()) {
+            CountUpdateBatcher.clear(tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, slot);
+        }
         tile.getWorldObj().markBlockForUpdate(tile.xCoord, tile.yCoord, tile.zCoord);
         tile.getWorldObj().markTileEntityChunkModified(tile.xCoord, tile.yCoord, tile.zCoord, tile);
     }
