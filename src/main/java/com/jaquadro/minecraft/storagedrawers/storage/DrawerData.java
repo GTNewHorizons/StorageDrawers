@@ -96,15 +96,18 @@ public class DrawerData extends BaseDrawerData implements IVoidable, IShroudable
     public void setStoredItemCount(int amount, boolean mark, boolean clearOnEmpty) {
         if (isVendingUnlimited()) return;
 
-        count = amount;
-        if (count > getMaxCapacity()) count = getMaxCapacity();
+        int prevCount = count;
+        count = Math.min(amount, getMaxCapacity());
 
         if (amount == 0) {
             if (clearOnEmpty) {
+                boolean wasEmpty = isEmpty();
                 if (!storageProvider.isLocked(slot, LockAttribute.LOCK_POPULATED)) reset();
-                if (mark) storageProvider.markDirty(slot);
+                if (mark && (prevCount != 0 || wasEmpty != isEmpty())) storageProvider.markDirty(slot);
             }
-        } else if (mark) storageProvider.markAmountDirty(slot);
+        } else if (mark && count != prevCount) {
+            storageProvider.markAmountDirty(slot);
+        }
     }
 
     @Override
