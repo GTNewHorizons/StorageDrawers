@@ -21,6 +21,7 @@ import com.jaquadro.minecraft.storagedrawers.core.api.BlockRegistry;
 import com.jaquadro.minecraft.storagedrawers.core.handlers.GuiHandler;
 import com.jaquadro.minecraft.storagedrawers.integration.IntegrationRegistry;
 import com.jaquadro.minecraft.storagedrawers.network.BlockClickMessage;
+import com.jaquadro.minecraft.storagedrawers.network.CountUpdateBatchMessage;
 import com.jaquadro.minecraft.storagedrawers.network.CountUpdateMessage;
 import com.jaquadro.minecraft.storagedrawers.security.SecurityRegistry;
 
@@ -81,8 +82,18 @@ public class StorageDrawers {
 
         if (FMLCommonHandler.instance().getSide() == Side.CLIENT) {
             network.registerMessage(CountUpdateMessage.Handler.class, CountUpdateMessage.class, 1, Side.CLIENT);
+            network.registerMessage(
+                    CountUpdateBatchMessage.Handler.class,
+                    CountUpdateBatchMessage.class,
+                    2,
+                    Side.CLIENT);
         } else {
             network.registerMessage(CountUpdateMessage.HandlerStub.class, CountUpdateMessage.class, 1, Side.CLIENT);
+            network.registerMessage(
+                    CountUpdateBatchMessage.HandlerStub.class,
+                    CountUpdateBatchMessage.class,
+                    2,
+                    Side.CLIENT);
         }
 
         compRegistry = new CompTierRegistry();
