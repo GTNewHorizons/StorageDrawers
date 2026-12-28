@@ -35,4 +35,8 @@ public interface IStorageProvider {
     public void markAmountDirty(int slot);
 
     public void markDirty(int slot);
+
+    default boolean temporarilyLock(int slot, boolean justEmptied) {
+        return false;
+    }
 }

@@ -85,6 +85,9 @@ public abstract class TileEntityDrawers extends BaseTileEntity
     private long lastClickTime;
     private UUID lastClickUUID;
 
+    private long[] temporaryLockUntil;
+    private boolean writingDescriptionPacket;
+
     private String customName;
 
     private ItemStack materialSide;
@@ -107,6 +110,7 @@ public abstract class TileEntityDrawers extends BaseTileEntity
 
         inventory = new StorageInventory(this, getSideManager(), this);
 
+        temporaryLockUntil = null;
         io = null; // Rebuild ItemIO after drawer slots are recreated.
     }
 
@@ -243,6 +247,7 @@ public abstract class TileEntityDrawers extends BaseTileEntity
         if (isLocked && (lockAttributes == null || !lockAttributes.contains(attr))) {
             if (lockAttributes == null) lockAttributes = EnumSet.of(attr);
             else lockAttributes.add(attr);
+            if (attr == LockAttribute.LOCK_POPULATED) temporaryLockUntil = null;
 
             if (worldObj != null && !worldObj.isRemote) {
                 markDirty();
@@ -363,6 +368,7 @@ public abstract class TileEntityDrawers extends BaseTileEntity
             this.taped = state;
 
             if (worldObj != null && !worldObj.isRemote) {
+                if (state) expireTemporaryLocks();
                 markDirty();
                 worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
             }
@@ -844,6 +850,8 @@ public abstract class TileEntityDrawers extends BaseTileEntity
 
         inventory = new StorageInventory(this, getSideManager(), this);
 
+        temporaryLockUntil = null;
+
         materialSide = null;
         if (tag.hasKey("MatS")) materialSide = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("MatS"));
 
@@ -887,9 +895,9 @@ public abstract class TileEntityDrawers extends BaseTileEntity
         if (hideUpgrade) tag.setBoolean("HideUp", hideUpgrade);
 
         NBTTagList slots = new NBTTagList();
-        for (IDrawer drawer : drawers) {
+        for (int i = 0; i < drawers.length; i++) {
             NBTTagCompound slot = new NBTTagCompound();
-            drawer.writeToNBT(slot);
+            if (!shouldOmitSlotFromNBT(i)) drawers[i].writeToNBT(slot);
             slots.appendTag(slot);
         }
 
@@ -988,9 +996,62 @@ public abstract class TileEntityDrawers extends BaseTileEntity
     @Override
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
-        writeToNBT(tag);
+        writingDescriptionPacket = true;
+        try {
+            writeToNBT(tag);
+        } finally {
+            writingDescriptionPacket = false;
+        }
 
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 5, tag);
+    }
+
+    protected boolean temporarilyLock(int slot, boolean justEmptied) {
+        if (worldObj == null) return false;
+        // Count packets never change the item type. The server sends a full update when it clears the slot.
+        if (worldObj.isRemote) return true;
+        if (!justEmptied) return isTemporarilyLocked(slot);
+
+        int timeout = StorageDrawers.config.cache.emptyDrawerTimeout;
+        if (timeout == 0) return false;
+
+        if (temporaryLockUntil == null) temporaryLockUntil = new long[drawers.length];
+        temporaryLockUntil[slot] = worldObj.getTotalWorldTime() + timeout;
+        worldObj.scheduleBlockUpdate(xCoord, yCoord, zCoord, getBlockType(), timeout);
+        return true;
+    }
+
+    protected boolean isTemporarilyLocked(int slot) {
+        return temporaryLockUntil != null && temporaryLockUntil[slot] != 0 && drawers[slot].getStoredItemCount() == 0;
+    }
+
+    protected void clearTemporaryLock(int slot) {
+        if (temporaryLockUntil != null) temporaryLockUntil[slot] = 0;
+    }
+
+    protected boolean shouldOmitSlotFromNBT(int slot) {
+        return !writingDescriptionPacket && isTemporarilyLocked(slot);
+    }
+
+    public void expireTemporaryLocks() {
+        if (temporaryLockUntil == null) return;
+
+        // Minecraft coalesces scheduled updates for all drawers in the same block.
+        long now = worldObj.getTotalWorldTime();
+        long next = Long.MAX_VALUE;
+        for (int i = 0; i < temporaryLockUntil.length; i++) {
+            long until = temporaryLockUntil[i];
+            if (until == 0) continue;
+            if (!taped && until > now) {
+                next = Math.min(next, until);
+            } else {
+                if (isTemporarilyLocked(i) && !drawers[i].isEmpty()) drawers[i].setStoredItemRedir(null, 0);
+                clearTemporaryLock(i);
+            }
+        }
+
+        if (next == Long.MAX_VALUE) temporaryLockUntil = null;
+        else worldObj.scheduleBlockUpdate(xCoord, yCoord, zCoord, getBlockType(), (int) (next - now));
     }
 
     @Override

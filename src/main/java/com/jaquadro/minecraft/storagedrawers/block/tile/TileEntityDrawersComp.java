@@ -127,14 +127,22 @@ public class TileEntityDrawersComp extends TileEntityDrawers {
     }
 
     @Override
+    protected boolean isTemporarilyLocked(int slot) {
+        // All tiers share one lock. Zero whole blocks can still mean there are ingots or nuggets left.
+        return pooledCount == 0 && super.isTemporarilyLocked(0);
+    }
+
+    @Override
     public void writeToPortableNBT(NBTTagCompound tag) {
         super.writeToPortableNBT(tag);
 
         tag.setInteger("Count", pooledCount);
 
-        if (convRate[0] > 0) tag.setByte("Conv0", (byte) convRate[0]);
-        if (convRate[1] > 0) tag.setByte("Conv1", (byte) convRate[1]);
-        if (convRate[2] > 0) tag.setByte("Conv2", (byte) convRate[2]);
+        if (!shouldOmitSlotFromNBT(0)) {
+            if (convRate[0] > 0) tag.setByte("Conv0", (byte) convRate[0]);
+            if (convRate[1] > 0) tag.setByte("Conv1", (byte) convRate[1]);
+            if (convRate[2] > 0) tag.setByte("Conv2", (byte) convRate[2]);
+        }
     }
 
     @Override
@@ -547,14 +555,16 @@ public class TileEntityDrawersComp extends TileEntityDrawers {
 
             int oldCount = pooledCount;
             pooledCount = (pooledCount % convRate[slot]) + convRate[slot] * amount;
+            if (pooledCount < 0) pooledCount = 0;
 
             int poolMax = getMaxCapacity(0) * convRate[0];
             if (pooledCount > poolMax) pooledCount = poolMax;
 
             if (pooledCount != oldCount) {
-                if (pooledCount != 0 || TileEntityDrawersComp.this.isLocked(LockAttribute.LOCK_POPULATED))
+                if (pooledCount != 0 || TileEntityDrawersComp.this.isLocked(LockAttribute.LOCK_POPULATED)
+                        || temporarilyLock(0, true)) {
                     markAmountDirty();
-                else {
+                } else {
                     clear();
                     if (worldObj != null && !worldObj.isRemote) {
                         // TileEntityDrawersComp.this.markDirty();
@@ -681,6 +691,7 @@ public class TileEntityDrawersComp extends TileEntityDrawers {
         }
 
         private void clear() {
+            clearTemporaryLock(0);
             for (int i = 0; i < getDrawerCount(); i++) {
                 protoStack[i] = null;
                 convRate[i] = 0;
@@ -713,8 +724,9 @@ public class TileEntityDrawersComp extends TileEntityDrawers {
         }
 
         public void markAmountDirty() {
-            if (getWorldObj().isRemote) return;
+            if (getWorldObj() == null || getWorldObj().isRemote) return;
 
+            worldObj.markTileEntityChunkModified(xCoord, yCoord, zCoord, TileEntityDrawersComp.this);
             IMessage message = new CountUpdateMessage(xCoord, yCoord, zCoord, 0, pooledCount);
             NetworkRegistry.TargetPoint targetPoint = new NetworkRegistry.TargetPoint(
                     getWorldObj().provider.dimensionId,
