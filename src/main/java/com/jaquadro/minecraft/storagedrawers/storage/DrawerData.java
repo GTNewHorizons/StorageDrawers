@@ -57,12 +57,8 @@ public class DrawerData extends BaseDrawerData implements IVoidable, IShroudable
 
     private void setStoredItem(ItemStack itemPrototype, int amount, boolean mark) {
         if (itemPrototype == null) {
-            setStoredItemCount(0, false, true);
-            protoStack = nullStack;
-            inventoryStack.reset();
-
-            DrawerPopulatedEvent event = new DrawerPopulatedEvent(this);
-            MinecraftForge.EVENT_BUS.post(event);
+            count = 0;
+            reset();
 
             if (mark) storageProvider.markDirty(slot);
             return;
@@ -96,15 +92,22 @@ public class DrawerData extends BaseDrawerData implements IVoidable, IShroudable
     public void setStoredItemCount(int amount, boolean mark, boolean clearOnEmpty) {
         if (isVendingUnlimited()) return;
 
-        count = amount;
-        if (count > getMaxCapacity()) count = getMaxCapacity();
+        boolean hadItems = count > 0;
+        count = Math.max(0, Math.min(amount, getMaxCapacity()));
 
-        if (amount == 0) {
-            if (clearOnEmpty) {
-                if (!storageProvider.isLocked(slot, LockAttribute.LOCK_POPULATED)) reset();
-                if (mark) storageProvider.markDirty(slot);
-            }
-        } else if (mark) storageProvider.markAmountDirty(slot);
+        if (count > 0) {
+            if (mark) storageProvider.markAmountDirty(slot);
+            return;
+        }
+        if (!clearOnEmpty) return;
+
+        boolean locked = isLocked(LockAttribute.LOCK_POPULATED);
+        if (!locked && storageProvider.temporarilyLock(slot, hadItems)) {
+            if (mark && hadItems) storageProvider.markAmountDirty(slot);
+        } else {
+            if (!locked) reset();
+            if (mark) storageProvider.markDirty(slot);
+        }
     }
 
     @Override

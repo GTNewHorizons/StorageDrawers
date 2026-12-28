@@ -230,6 +230,8 @@ storageDrawers.config.prop.controllerMaxDrawers=Controller Max Drawers
 storageDrawers.config.prop.controllerMaxDrawers.tooltip=Maximum drawers detected by controller
 storageDrawers.config.prop.enableFramedDrawers=Enable Framed Drawers
 storageDrawers.config.prop.enableFramedDrawers.tooltip=Drawers with custom materials.
+storageDrawers.config.prop.emptyDrawerTimeout=Empty Drawer Timeout
+storageDrawers.config.prop.emptyDrawerTimeout.tooltip=Ticks to keep an unlocked drawer's item type after emptying (0 to disable).
 
 storageDrawers.config.addons=Addons
 storageDrawers.config.addons.tooltip=Configure global addon pack settings.

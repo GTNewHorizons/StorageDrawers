@@ -90,7 +90,7 @@ public class DefaultStorageProvider implements IStorageProvider {
 
     @Override
     public void markAmountDirty(int slot) {
-        if (tile.getWorldObj().isRemote) return;
+        if (tile.getWorldObj() == null || tile.getWorldObj().isRemote) return;
 
         int count = group.getDrawer(slot).getStoredItemCount();
 
@@ -114,7 +114,7 @@ public class DefaultStorageProvider implements IStorageProvider {
 
     @Override
     public void markDirty(int slot) {
-        if (tile.getWorldObj().isRemote) return;
+        if (tile.getWorldObj() == null || tile.getWorldObj().isRemote) return;
 
         tile.getWorldObj().markBlockForUpdate(tile.xCoord, tile.yCoord, tile.zCoord);
         tile.getWorldObj().markTileEntityChunkModified(tile.xCoord, tile.yCoord, tile.zCoord, tile);

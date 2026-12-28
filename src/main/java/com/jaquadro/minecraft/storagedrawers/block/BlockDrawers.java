@@ -296,6 +296,12 @@ public class BlockDrawers extends BlockContainer implements INetworked {
     }
 
     @Override
+    public void updateTick(World world, int x, int y, int z, Random rand) {
+        TileEntityDrawers tile = getTileEntity(world, x, y, z);
+        if (tile != null) tile.expireTemporaryLocks();
+    }
+
+    @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase entity, ItemStack itemStack) {
         TileEntityDrawers tile = getTileEntitySafe(world, x, y, z);
 

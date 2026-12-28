@@ -93,5 +93,17 @@ public class TileEntityDrawersStandard extends TileEntityDrawers {
         public boolean isRedstone(int slot) {
             return TileEntityDrawersStandard.this.isRedstone();
         }
+
+        @Override
+        public boolean temporarilyLock(int slot, boolean justEmptied) {
+            return TileEntityDrawersStandard.this.temporarilyLock(slot, justEmptied);
+        }
+
+        @Override
+        public void markDirty(int slot) {
+            // A replacement prototype must not inherit the previous item's deadline.
+            clearTemporaryLock(slot);
+            super.markDirty(slot);
+        }
     }
 }

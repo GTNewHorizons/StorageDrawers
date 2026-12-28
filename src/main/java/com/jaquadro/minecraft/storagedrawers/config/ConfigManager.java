@@ -97,6 +97,7 @@ public class ConfigManager {
         public boolean invertShift;
         public boolean debugTrace;
         public boolean stackRemainderWaila;
+        public int emptyDrawerTimeout;
 
         public int level2Mult;
         public int level3Mult;
@@ -410,6 +411,13 @@ public class ConfigManager {
                         "Select: default, mixed, merge, destroy and cluster. ",
                         new String[] { "default", "mixed", "merge", "destroy", "cluster" })
                 .setLanguageKey(LANG_PREFIX + "prop.breakDrawerDropMode").getString();
+        cache.emptyDrawerTimeout = config.get(
+                Configuration.CATEGORY_GENERAL,
+                "emptyDrawerTimeout",
+                20,
+                "Ticks to keep an unlocked drawer's item type after emptying (0 to disable).",
+                0,
+                1200).setLanguageKey(LANG_PREFIX + "prop.emptyDrawerTimeout").getInt();
 
         cache.enableAE2Integration = config.get(sectionIntegration.getQualifiedName(), "enableAE2", true)
                 .setLanguageKey(LANG_PREFIX + "integration.enableAE2").setRequiresMcRestart(true).getBoolean();
